@@ -1,0 +1,185 @@
+import React, { useState } from "react";
+
+export default function LinkSecurityChecker() {
+  const [url, setUrl] = useState("");
+  const [result, setResult] = useState(null);
+
+  const suspiciousWords = [
+    "free",
+    "login",
+    "verify",
+    "bank",
+    "secure",
+    "bonus",
+    "gift",
+    "crypto",
+    "win",
+    "password"
+  ];
+
+  const analyzeLink = () => {
+    const cleanUrl = url.trim();
+
+    if (!cleanUrl) {
+      setResult({
+        status: "error",
+        title: "⚠️ Campo Vacío",
+        message: "Ingresa un enlace válido para analizar.",
+        warnings: []
+      });
+      return;
+    }
+
+    let score = 0;
+    let warnings = [];
+
+    // Validar formato URL
+    try {
+      new URL(cleanUrl.startsWith("http") ? cleanUrl : `https://${cleanUrl}`);
+    } catch (error) {
+      setResult({
+        status: "error",
+        title: "❌ URL Inválida",
+        message: "El formato del enlace no es válido.",
+        warnings: ["Verifica que el enlace esté correctamente escrito."]
+      });
+      return;
+    }
+
+    // Verificar protocolo HTTPS
+    if (!cleanUrl.startsWith("https://")) {
+      score += 2;
+      warnings.push("El sitio no utiliza HTTPS seguro.");
+    }
+
+    // Detectar IP sospechosa
+    const ipRegex = /\b\d{1,3}(\.\d{1,3}){3}\b/;
+    if (ipRegex.test(cleanUrl)) {
+      score += 3;
+      warnings.push("El enlace utiliza una dirección IP sospechosa.");
+    }
+
+    // Detectar caracteres sospechosos
+    if (cleanUrl.includes("@") || cleanUrl.includes("%")) {
+      score += 2;
+      warnings.push("El enlace contiene caracteres sospechosos.");
+    }
+
+    // Palabras sospechosas
+    suspiciousWords.forEach((word) => {
+      if (cleanUrl.toLowerCase().includes(word)) {
+        score += 1;
+        warnings.push(`Contiene la palabra sospechosa: ${word}`);
+      }
+    });
+
+    // URLs demasiado largas
+    if (cleanUrl.length > 80) {
+      score += 2;
+      warnings.push("El enlace es demasiado largo y podría ser engañoso.");
+    }
+
+    // Resultado final
+    if (score >= 5) {
+      setResult({
+        status: "danger",
+        title: "⚠️ Enlace Potencialmente Malicioso",
+        message:
+          "Este enlace presenta múltiples características sospechosas.",
+        warnings
+      });
+    } else if (score >= 2) {
+      setResult({
+        status: "warning",
+        title: "🔍 Enlace Sospechoso",
+        message:
+          "El enlace tiene algunos elementos que podrían representar un riesgo.",
+        warnings
+      });
+    } else {
+      setResult({
+        status: "safe",
+        title: "✅ Enlace Seguro",
+        message:
+          "No se detectaron señales peligrosas en este enlace.",
+        warnings: warnings.length > 0 ? warnings : ["No se encontraron amenazas aparentes."]
+      });
+    }
+  };
+
+  const resultStyles = {
+    safe: "bg-green-100 border-green-500 text-green-700",
+    warning: "bg-yellow-100 border-yellow-500 text-yellow-700",
+    danger: "bg-red-100 border-red-500 text-red-700",
+    error: "bg-gray-100 border-gray-500 text-gray-700"
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-900 to-slate-800 flex items-center justify-center p-6">
+      <div className="w-full max-w-2xl bg-white rounded-3xl shadow-2xl p-8">
+        <div className="text-center mb-8">
+          <h1 className="text-4xl font-bold text-slate-900 mb-3">
+            🔐 Dilion Detector de Links Seguros
+          </h1>
+
+          <p className="text-slate-600 text-lg">
+            Analiza enlaces y descubre si pueden ser maliciosos o seguros.
+          </p>
+        </div>
+
+        <div className="space-y-4">
+          <input
+            type="text"
+            placeholder="https://ejemplo.com"
+            value={url}
+            onChange={(e) => setUrl(e.target.value)}
+            className="w-full p-4 rounded-2xl border-2 border-slate-300 focus:outline-none focus:border-blue-600 text-lg"
+          />
+
+          <button
+            onClick={analyzeLink}
+            className="w-full bg-blue-700 hover:bg-blue-800 text-white font-semibold py-4 rounded-2xl text-lg transition-all duration-300 shadow-lg"
+          >
+            Analizar Link
+          </button>
+        </div>
+
+        <div className="mt-6 bg-slate-100 rounded-2xl p-4 text-sm text-slate-700">
+          <h3 className="font-bold mb-2">🧪 Ejemplos de prueba:</h3>
+          <ul className="space-y-1 list-disc ml-5">
+            <li>https://google.com</li>
+            <li>http://secure-login-bonus.net</li>
+            <li>https://192.168.1.1/free-gift</li>
+          </ul>
+        </div>
+
+        {result && (
+          <div
+            className={`mt-8 border-l-8 rounded-2xl p-6 ${resultStyles[result.status]}`}
+          >
+            <h2 className="text-2xl font-bold mb-2">{result.title}</h2>
+            <p className="mb-4 text-lg">{result.message}</p>
+
+            {result.warnings && result.warnings.length > 0 && (
+              <div>
+                <h3 className="font-semibold mb-2">Detalles detectados:</h3>
+
+                <ul className="list-disc ml-6 space-y-1">
+                  {result.warnings.map((warning, index) => (
+                    <li key={index}>{warning}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        )}
+
+        <div className="mt-10 text-center text-slate-500 text-sm">
+          <p>
+            Consejo: Nunca ingreses información personal en enlaces sospechosos.
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
